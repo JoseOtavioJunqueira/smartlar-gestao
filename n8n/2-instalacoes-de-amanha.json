@@ -1,0 +1,186 @@
+{
+  "id": "smartlarAgenda02",
+  "name": "SmartLar 2 - Instalações de amanhã",
+  "nodes": [
+    {
+      "id": "todo-dia-a-s-18h",
+      "name": "Todo dia às 18h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 18 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "configurac-a-o",
+      "name": "Configuração",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "destino",
+              "name": "destino_url",
+              "type": "string",
+              "value": "https://webhook.site/TROQUE-PELO-SEU-ID"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "buscar-instalac-o-es-de-amanha-",
+      "name": "Buscar instalações de amanhã",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "vw_pedidos",
+        "returnAll": true,
+        "filterType": "manual",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "status",
+              "condition": "eq",
+              "keyValue": "agendado"
+            },
+            {
+              "keyName": "data_instalacao",
+              "condition": "gte",
+              "keyValue": "={{ $now.plus({ days: 1 }).startOf('day').toUTC().toISO() }}"
+            },
+            {
+              "keyName": "data_instalacao",
+              "condition": "lt",
+              "keyValue": "={{ $now.plus({ days: 2 }).startOf('day').toUTC().toISO() }}"
+            }
+          ]
+        }
+      },
+      "credentials": {
+        "supabaseApi": {
+          "id": "smartlarSupabase",
+          "name": "Supabase SmartLar"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "alwaysOutputData": true
+    },
+    {
+      "id": "montar-resumo",
+      "name": "Montar resumo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "jsCode": "// Sem instalações, o nó anterior entrega um item vazio (Always Output Data).\nconst instalacoes = $input.all()\n  .map((item) => item.json)\n  .filter((p) => p.id)\n  .sort((a, b) => a.data_instalacao.localeCompare(b.data_instalacao))\n  .map((p) => ({\n    horario: DateTime.fromISO(p.data_instalacao).setZone('America/Sao_Paulo').toFormat('HH:mm'),\n    cliente: p.cliente_nome,\n    telefone: p.cliente_telefone,\n    endereco: p.cliente_endereco,\n    tecnico: p.tecnico_nome,\n    itens: p.itens_resumo,\n  }));\n\nreturn [{\n  json: {\n    evento: 'instalacoes_de_amanha',\n    data: $now.plus({ days: 1 }).toFormat('dd/MM/yyyy'),\n    quantidade: instalacoes.length,\n    mensagem: instalacoes.length\n      ? instalacoes.map((i) => `${i.horario} - ${i.cliente} - ${i.endereco} - técnico ${i.tecnico}`).join('\\n')\n      : 'Sem instalações amanhã',\n    instalacoes,\n  },\n}];"
+      }
+    },
+    {
+      "id": "enviar-resumo",
+      "name": "Enviar resumo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Configuração').first().json.destino_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "Todo dia às 18h": {
+      "main": [
+        [
+          {
+            "node": "Configuração",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuração": {
+      "main": [
+        [
+          {
+            "node": "Buscar instalações de amanhã",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar instalações de amanhã": {
+      "main": [
+        [
+          {
+            "node": "Montar resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar resumo": {
+      "main": [
+        [
+          {
+            "node": "Enviar resumo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Sao_Paulo",
+    "saveDataSuccessExecution": "all",
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "smartlarErros000"
+  }
+}
