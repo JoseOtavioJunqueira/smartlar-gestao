@@ -45,6 +45,11 @@ Dados recebidos no webhook.site:
 **Workflow 2 — Instalações de amanhã** (roda todo dia às 18h)
 ![Instalações de amanhã](prints/12-webhook-instalacoes-amanha.jpg)
 
+Execução automática de produção às 18h (disparada pelo agendamento, sem intervenção manual):
+
+![Execução automática 18h](prints/13-n8n-execucao-automatica-18h.jpg)
+![Webhook 18h](prints/14-webhook-18h.jpg)
+
 **Workflow 3 — Faturamento**
 ![Faturamento](prints/11-webhook-faturamento.jpg)
 
