@@ -1,20 +1,52 @@
 # Entrega — Teste Prático Dev No-Code Junior
 
 ## 1. Projeto funcionando
-- Link: _[URL da Vercel]_
-- Acesso: _[e-mail e senha: informe só no documento enviado, não no GitHub]_
+- Link: https://smartlar-gestao.vercel.app
+- Acesso: e-mail e senha do usuário Rafael enviados junto com este documento (não ficam no GitHub).
+
+![Dashboard](prints/01-dashboard.jpg)
+
+Pedido de teste ponta a ponta (#13): 2x Câmera IP + 1x Sensor de presença + 1x Fechadura digital = R$ 1.970,00, levado de orçamento até concluído, com o histórico registrado.
+
+![Pedido 13 concluído](prints/02-pedido-13-concluido.jpg)
 
 ## 2. Supabase
-- _[print]_ Database → Schema Visualizer, com as 6 tabelas e as relações
-- _[print]_ Table Editor: `clientes`, `produtos`, `pedidos` e `itens_pedido` com dados
-- _[print]_ Authentication → Policies, com o RLS ativo
-- _[print]_ SQL Editor com `TODOS OS TESTES PASSARAM`
+Schema com as 6 tabelas e as relações:
+
+![Schema](prints/05-supabase-schema.jpg)
+
+Tabelas com dados (`pedidos` e `itens_pedido`):
+
+![Pedidos](prints/07-supabase-tabela-pedidos.jpg)
+![Itens do pedido](prints/08-supabase-tabela-itens.jpg)
+
+RLS ativo, com acesso só para usuário autenticado:
+
+![Policies](prints/06-supabase-rls-policies.jpg)
+
+Testes das regras de negócio (`supabase/tests/regras_de_negocio.sql`) rodando no SQL Editor:
+
+![Testes](prints/09-supabase-testes-passaram.jpg)
 
 ## 3. Automações
-Para cada workflow (1, 2 e 3):
-- _[print]_ workflow ativo
-- _[print]_ Executions com uma execução de produção bem-sucedida
-- _[print]_ dado recebido no webhook.site
+Os 4 workflows publicados no n8n (0 = registro de erros, 1 = novo pedido, 2 = instalações de amanhã, 3 = faturamento):
+
+![Workflows](prints/03-n8n-workflows-ativos.jpg)
+
+Execuções com sucesso:
+
+![Execuções](prints/04-n8n-execucoes-sucesso.jpg)
+
+Dados recebidos no webhook.site:
+
+**Workflow 1 — Novo pedido**
+![Novo pedido](prints/10-webhook-novo-pedido.jpg)
+
+**Workflow 2 — Instalações de amanhã** (roda todo dia às 18h)
+![Instalações de amanhã](prints/12-webhook-instalacoes-amanha.jpg)
+
+**Workflow 3 — Faturamento**
+![Faturamento](prints/11-webhook-faturamento.jpg)
 
 ## 4. Decisões técnicas
 **Modelagem.** Um pedido pertence a um cliente e tem vários itens; o técnico entra só no agendamento. O item guarda o preço da venda, para que reajustes não alterem pedidos antigos. Acrescentei número do pedido, data de conclusão e histórico de status.
